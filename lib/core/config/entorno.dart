@@ -7,7 +7,7 @@ class Entorno {
   static const String baseUrl = 'https://api.ejemplo.edu/api/app/v1';
 
   // Constantes de simulación para pruebas de arranque (Día 7)
-  static const bool simularMantenimiento = false ;
+  static const bool simularMantenimiento = false;
   static const String mensajeMantenimientoSimulado =
       'Estamos realizando tareas de mantenimiento programado.';
 
