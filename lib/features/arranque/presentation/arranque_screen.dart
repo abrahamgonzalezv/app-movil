@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/config/entorno.dart';
+import '../data/config_repositorio.dart';
+import '../data/config_repositorio_simulado.dart';
+import '../domain/config.dart';
+
+class ArranqueScreen extends StatefulWidget {
+  const ArranqueScreen({super.key});
+
+  @override
+  State<ArranqueScreen> createState() => _ArranqueScreenState();
+}
+
+class _ArranqueScreenState extends State<ArranqueScreen> {
+  late final ConfigRepositorio _configRepositorio = Entorno.usarApiSimulada
+      ? ConfigRepositorioSimulado()
+      : ConfigRepositorioSimulado(); // TODO: reemplazar por ConfigRepositorioApi cuando esté listo
+
+  @override
+  void initState() {
+    super.initState();
+    _iniciarFlujoArranque();
+  }
+
+  Future<void> _iniciarFlujoArranque() async {
+    try {
+      final Config config = await _configRepositorio.obtenerConfiguracion();
+      if (!mounted) return;
+
+      if (config.mantenimientoActivo) {
+        context.go(
+          '/mantenimiento-o-actualizar-app',
+          extra: {
+            'tipo': 'mantenimiento',
+            'mensaje': config.mensajeMantenimiento.isNotEmpty
+                ? config.mensajeMantenimiento
+                : Entorno.mensajeMantenimientoSimulado,
+          },
+        );
+        return;
+      }
+
+      final bool versionMenor = _esVersionMenor(
+        Entorno.versionActualApp,
+        config.versionMinimaAndroid,
+      );
+      if (versionMenor) {
+        context.go(
+          '/mantenimiento-o-actualizar-app',
+          extra: {
+            'tipo': 'actualizar',
+            'mensaje': Entorno.mensajeActualizarSimulado,
+          },
+        );
+        return;
+      }
+
+      // Sin token guardado por ahora -> va directo a Bienvenida
+      context.go('/bienvenida');
+    } catch (_) {
+      if (!mounted) return;
+      context.go('/bienvenida');
+    }
+  }
+
+  bool _esVersionMenor(String actual, String minima) {
+    final partesActual =
+        actual.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final partesMinima =
+        minima.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+
+    for (var i = 0; i < 3; i++) {
+      final a = i < partesActual.length ? partesActual[i] : 0;
+      final m = i < partesMinima.length ? partesMinima[i] : 0;
+      if (a < m) return true;
+      if (a > m) return false;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.school_rounded,
+              size: 80,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Cargando...',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 24),
+            const CircularProgressIndicator(),
+          ],
+        ),
+      ),
+    );
+  }
+}
