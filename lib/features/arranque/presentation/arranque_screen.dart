@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/config/entorno.dart';
+import '../../../core/api/error_api.dart';
+import '../../../core/config/entorno.dart';
+import '../../../core/storage/almacen_sesion.dart';
+import '../../auth/data/auth_repositorio.dart';
+import '../../auth/data/auth_repositorio_simulado.dart';
 import '../data/config_repositorio.dart';
 import '../data/config_repositorio_simulado.dart';
 import '../domain/config.dart';
@@ -18,10 +22,20 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
       ? ConfigRepositorioSimulado()
       : ConfigRepositorioSimulado(); // TODO: reemplazar por ConfigRepositorioApi cuando esté listo
 
+  // TODO: cambiar a AuthRepositorioApi cuando esté listo
+  final AuthRepositorio _authRepositorio = AuthRepositorioSimulado();
+  final AlmacenSesion _almacenSesion = const AlmacenSesion();
+
   @override
   void initState() {
     super.initState();
     _iniciarFlujoArranque();
+  }
+
+  Future<void> _irABienvenidaLimpiandoToken() async {
+    await _almacenSesion.borrarToken();
+    if (!mounted) return;
+    context.go('/bienvenida');
   }
 
   Future<void> _iniciarFlujoArranque() async {
@@ -57,8 +71,27 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
         return;
       }
 
-      // Sin token guardado por ahora -> va directo a Bienvenida
-      context.go('/bienvenida');
+      final token = await _almacenSesion.leerToken();
+      if (!mounted) return;
+
+      if (token == null || token.isEmpty) {
+        context.go('/bienvenida');
+        return;
+      }
+
+      try {
+        await _authRepositorio.obtenerMe(token);
+        if (!mounted) return;
+        context.go('/inicio-con-menu-inferior');
+      } on ErrorApi catch (e) {
+        if (e.codigo == 'sesion_invalida') {
+          await _irABienvenidaLimpiandoToken();
+          return;
+        }
+        await _irABienvenidaLimpiandoToken();
+      } catch (_) {
+        await _irABienvenidaLimpiandoToken();
+      }
     } catch (_) {
       if (!mounted) return;
       context.go('/bienvenida');
