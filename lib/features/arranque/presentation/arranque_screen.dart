@@ -6,6 +6,7 @@ import '../../../core/config/entorno.dart';
 import '../../../core/storage/almacen_sesion.dart';
 import '../../auth/data/auth_repositorio.dart';
 import '../../auth/data/auth_repositorio_simulado.dart';
+import '../../auth/domain/usuario.dart';
 import '../data/config_repositorio.dart';
 import '../data/config_repositorio_simulado.dart';
 import '../domain/config.dart';
@@ -36,6 +37,46 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
     await _almacenSesion.borrarToken();
     if (!mounted) return;
     context.go('/bienvenida');
+  }
+
+  void _navegarSegunSesion(SesionMe sesion) {
+    final perfiles = sesion.perfiles;
+    final cursosActivos = sesion.cursos
+        .where((c) => c.estado.toLowerCase() == 'activa')
+        .toList();
+
+    final tienePerfilAlumno =
+        perfiles.any((p) => p.toLowerCase() == 'alumno');
+    final tienePerfilProfesor =
+        perfiles.any((p) => p.toLowerCase() == 'profesor');
+
+    if (tienePerfilAlumno && !tienePerfilProfesor && cursosActivos.isEmpty) {
+      context.go('/inscripcion-no-activa');
+      return;
+    }
+
+    if (perfiles.length > 1 || (tienePerfilAlumno && cursosActivos.length > 1)) {
+      context.go(
+        '/elegir-perfil-y-curso',
+        extra: {'sesion': sesion},
+      );
+      return;
+    }
+
+    final perfilUnico = perfiles.isNotEmpty ? perfiles.first : 'alumno';
+    final cursoUnico =
+        perfilUnico.toLowerCase() == 'alumno' && cursosActivos.isNotEmpty
+            ? cursosActivos.first
+            : null;
+
+    context.go(
+      '/inicio-con-menu-inferior',
+      extra: {
+        'usuario': sesion.usuario,
+        'perfil': perfilUnico,
+        'curso': cursoUnico,
+      },
+    );
   }
 
   Future<void> _iniciarFlujoArranque() async {
@@ -80,9 +121,9 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
       }
 
       try {
-        await _authRepositorio.obtenerMe(token);
+        final sesion = await _authRepositorio.obtenerMe(token);
         if (!mounted) return;
-        context.go('/inicio-con-menu-inferior');
+        _navegarSegunSesion(sesion);
       } on ErrorApi catch (e) {
         if (e.codigo == 'sesion_invalida') {
           await _irABienvenidaLimpiandoToken();

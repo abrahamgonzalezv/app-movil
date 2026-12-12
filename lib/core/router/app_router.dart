@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/arranque/presentation/arranque_screen.dart';
-import '../../features/arranque/presentation/mantenimiento_o_actualizar_app_screen.dart';
-import '../../features/auth/presentation/bienvenida_screen.dart';
-import '../../features/auth/presentation/elegir_perfil_y_curso_screen.dart';
-import '../../features/auth/presentation/iniciar_sesion_screen.dart';
-import '../../features/auth/presentation/inscripcion_no_activa_screen.dart';
-import '../../features/auth/presentation/recuperar_contrasena_screen.dart';
-import '../../features/inicio/presentation/inicio_con_menu_inferior_screen.dart';
+import '../../../features/arranque/presentation/arranque_screen.dart';
+import '../../../features/arranque/presentation/mantenimiento_o_actualizar_app_screen.dart';
+import '../../../features/auth/domain/curso.dart';
+import '../../../features/auth/domain/usuario.dart';
+import '../../../features/auth/presentation/bienvenida_screen.dart';
+import '../../../features/auth/presentation/elegir_perfil_y_curso_screen.dart';
+import '../../../features/auth/presentation/iniciar_sesion_screen.dart';
+import '../../../features/auth/presentation/inscripcion_no_activa_screen.dart';
+import '../../../features/auth/presentation/recuperar_contrasena_screen.dart';
+import '../../../features/inicio/presentation/inicio_con_menu_inferior_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/arranque',
@@ -42,7 +44,12 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/elegir-perfil-y-curso',
-      builder: (context, state) => const ElegirPerfilYCursoScreen(),
+      builder: (context, state) {
+        final datos = state.extra as Map<String, dynamic>?;
+        return ElegirPerfilYCursoScreen(
+          sesion: datos?['sesion'] as SesionMe?,
+        );
+      },
     ),
     GoRoute(
       path: '/inscripcion-no-activa',
@@ -50,7 +57,14 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/inicio-con-menu-inferior',
-      builder: (context, state) => const InicioConMenuInferiorScreen(),
+      builder: (context, state) {
+        final datos = state.extra as Map<String, dynamic>?;
+        return InicioConMenuInferiorScreen(
+          usuario: datos?['usuario'] as Usuario?,
+          perfil: datos?['perfil'] as String? ?? 'alumno',
+          curso: datos?['curso'] as Curso?,
+        );
+      },
     ),
     GoRoute(
       path: '/ayuda',

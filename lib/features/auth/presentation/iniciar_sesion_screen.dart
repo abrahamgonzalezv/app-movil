@@ -5,6 +5,7 @@ import '../../../core/api/error_api.dart';
 import '../../../core/storage/almacen_sesion.dart';
 import '../data/auth_repositorio.dart';
 import '../data/auth_repositorio_simulado.dart';
+import '../domain/usuario.dart';
 
 class IniciarSesionScreen extends StatefulWidget {
   const IniciarSesionScreen({super.key});
@@ -53,6 +54,46 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
     return null;
   }
 
+  void _navegarSegunSesion(SesionMe sesion) {
+    final perfiles = sesion.perfiles;
+    final cursosActivos = sesion.cursos
+        .where((c) => c.estado.toLowerCase() == 'activa')
+        .toList();
+
+    final tienePerfilAlumno =
+        perfiles.any((p) => p.toLowerCase() == 'alumno');
+    final tienePerfilProfesor =
+        perfiles.any((p) => p.toLowerCase() == 'profesor');
+
+    if (tienePerfilAlumno && !tienePerfilProfesor && cursosActivos.isEmpty) {
+      context.go('/inscripcion-no-activa');
+      return;
+    }
+
+    if (perfiles.length > 1 || (tienePerfilAlumno && cursosActivos.length > 1)) {
+      context.go(
+        '/elegir-perfil-y-curso',
+        extra: {'sesion': sesion},
+      );
+      return;
+    }
+
+    final perfilUnico = perfiles.isNotEmpty ? perfiles.first : 'alumno';
+    final cursoUnico =
+        perfilUnico.toLowerCase() == 'alumno' && cursosActivos.isNotEmpty
+            ? cursosActivos.first
+            : null;
+
+    context.go(
+      '/inicio-con-menu-inferior',
+      extra: {
+        'usuario': sesion.usuario,
+        'perfil': perfilUnico,
+        'curso': cursoUnico,
+      },
+    );
+  }
+
   Future<void> _enviarFormulario() async {
     setState(() {
       _mensajeError = null;
@@ -73,9 +114,10 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
       );
 
       await _almacenSesion.guardarToken(resultado.token);
+      final sesion = await _authRepositorio.obtenerMe(resultado.token);
 
       if (!mounted) return;
-      context.go('/inicio-con-menu-inferior');
+      _navegarSegunSesion(sesion);
     } on ErrorApi catch (e) {
       if (!mounted) return;
       setState(() {
@@ -160,8 +202,17 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
                       ),
                       validator: _validarContrasena,
                     ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _cargando
+                            ? null
+                            : () => context.go('/recuperar-contrasena'),
+                        child: const Text('¿Olvidaste tu contraseña?'),
+                      ),
+                    ),
                     if (_mensajeError != null) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       Text(
                         _mensajeError!,
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -169,7 +220,7 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
                     SizedBox(
                       height: 48,
                       child: FilledButton(
