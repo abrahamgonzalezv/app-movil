@@ -1,6 +1,6 @@
 {
-    "name": "mi_primera_app",
-    "short_name": "mi_primera_app",
+    "name": "servidores",
+    "short_name": "servidores",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
