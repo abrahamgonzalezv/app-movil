@@ -25,7 +25,8 @@ final GoRouter appRouter = GoRouter(
         final datos = state.extra as Map<String, dynamic>?;
         return MantenimientoOActualizarAppScreen(
           tipo: datos?['tipo'] as String? ?? 'mantenimiento',
-          mensaje: datos?['mensaje'] as String? ??
+          mensaje:
+              datos?['mensaje'] as String? ??
               'Estamos realizando tareas de mantenimiento programado.',
         );
       },
@@ -46,9 +47,7 @@ final GoRouter appRouter = GoRouter(
       path: '/elegir-perfil-y-curso',
       builder: (context, state) {
         final datos = state.extra as Map<String, dynamic>?;
-        return ElegirPerfilYCursoScreen(
-          sesion: datos?['sesion'] as SesionMe?,
-        );
+        return ElegirPerfilYCursoScreen(sesion: datos?['sesion'] as SesionMe?);
       },
     ),
     GoRoute(

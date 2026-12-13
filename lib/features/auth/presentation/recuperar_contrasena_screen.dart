@@ -64,8 +64,9 @@ class _RecuperarContrasenaScreenState extends State<RecuperarContrasenaScreen> {
       if (mounted) {
         setState(() {
           _enviando = false;
-          _mensajeConfirmacion =
-              mensaje.isNotEmpty ? mensaje : _mensajeConfirmacionDefecto;
+          _mensajeConfirmacion = mensaje.isNotEmpty
+              ? mensaje
+              : _mensajeConfirmacionDefecto;
         });
       }
     }

@@ -45,29 +45,27 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
         .where((c) => c.estado.toLowerCase() == 'activa')
         .toList();
 
-    final tienePerfilAlumno =
-        perfiles.any((p) => p.toLowerCase() == 'alumno');
-    final tienePerfilProfesor =
-        perfiles.any((p) => p.toLowerCase() == 'profesor');
+    final tienePerfilAlumno = perfiles.any((p) => p.toLowerCase() == 'alumno');
+    final tienePerfilProfesor = perfiles.any(
+      (p) => p.toLowerCase() == 'profesor',
+    );
 
     if (tienePerfilAlumno && !tienePerfilProfesor && cursosActivos.isEmpty) {
       context.go('/inscripcion-no-activa');
       return;
     }
 
-    if (perfiles.length > 1 || (tienePerfilAlumno && cursosActivos.length > 1)) {
-      context.go(
-        '/elegir-perfil-y-curso',
-        extra: {'sesion': sesion},
-      );
+    if (perfiles.length > 1 ||
+        (tienePerfilAlumno && cursosActivos.length > 1)) {
+      context.go('/elegir-perfil-y-curso', extra: {'sesion': sesion});
       return;
     }
 
     final perfilUnico = perfiles.isNotEmpty ? perfiles.first : 'alumno';
     final cursoUnico =
         perfilUnico.toLowerCase() == 'alumno' && cursosActivos.isNotEmpty
-            ? cursosActivos.first
-            : null;
+        ? cursosActivos.first
+        : null;
 
     context.go(
       '/inicio-con-menu-inferior',
@@ -140,10 +138,14 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
   }
 
   bool _esVersionMenor(String actual, String minima) {
-    final partesActual =
-        actual.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final partesMinima =
-        minima.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final partesActual = actual
+        .split('.')
+        .map((e) => int.tryParse(e) ?? 0)
+        .toList();
+    final partesMinima = minima
+        .split('.')
+        .map((e) => int.tryParse(e) ?? 0)
+        .toList();
 
     for (var i = 0; i < 3; i++) {
       final a = i < partesActual.length ? partesActual[i] : 0;
@@ -169,10 +171,7 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
               color: theme.colorScheme.primary,
             ),
             const SizedBox(height: 16),
-            Text(
-              'Cargando...',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text('Cargando...', style: theme.textTheme.titleMedium),
             const SizedBox(height: 24),
             const CircularProgressIndicator(),
           ],

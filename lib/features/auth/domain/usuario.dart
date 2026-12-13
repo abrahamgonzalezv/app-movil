@@ -39,8 +39,5 @@ class ResultadoLogin {
   final String token;
   final Usuario usuario;
 
-  ResultadoLogin({
-    required this.token,
-    required this.usuario,
-  });
+  ResultadoLogin({required this.token, required this.usuario});
 }

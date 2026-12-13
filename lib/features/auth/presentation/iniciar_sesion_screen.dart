@@ -60,29 +60,27 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
         .where((c) => c.estado.toLowerCase() == 'activa')
         .toList();
 
-    final tienePerfilAlumno =
-        perfiles.any((p) => p.toLowerCase() == 'alumno');
-    final tienePerfilProfesor =
-        perfiles.any((p) => p.toLowerCase() == 'profesor');
+    final tienePerfilAlumno = perfiles.any((p) => p.toLowerCase() == 'alumno');
+    final tienePerfilProfesor = perfiles.any(
+      (p) => p.toLowerCase() == 'profesor',
+    );
 
     if (tienePerfilAlumno && !tienePerfilProfesor && cursosActivos.isEmpty) {
       context.go('/inscripcion-no-activa');
       return;
     }
 
-    if (perfiles.length > 1 || (tienePerfilAlumno && cursosActivos.length > 1)) {
-      context.go(
-        '/elegir-perfil-y-curso',
-        extra: {'sesion': sesion},
-      );
+    if (perfiles.length > 1 ||
+        (tienePerfilAlumno && cursosActivos.length > 1)) {
+      context.go('/elegir-perfil-y-curso', extra: {'sesion': sesion});
       return;
     }
 
     final perfilUnico = perfiles.isNotEmpty ? perfiles.first : 'alumno';
     final cursoUnico =
         perfilUnico.toLowerCase() == 'alumno' && cursosActivos.isNotEmpty
-            ? cursosActivos.first
-            : null;
+        ? cursosActivos.first
+        : null;
 
     context.go(
       '/inicio-con-menu-inferior',

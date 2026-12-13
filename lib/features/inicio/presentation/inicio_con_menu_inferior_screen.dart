@@ -69,7 +69,8 @@ class _InicioConMenuInferiorScreenState
     final theme = Theme.of(context);
     final nombreUsuario = widget.usuario?.nombre ?? 'Usuario';
     final correoUsuario = widget.usuario?.correo;
-    final nombreCurso = widget.curso?.nombre ??
+    final nombreCurso =
+        widget.curso?.nombre ??
         (_esProfesor ? 'No aplica (Perfil profesor)' : 'Sin curso asignado');
 
     return Padding(
@@ -87,10 +88,7 @@ class _InicioConMenuInferiorScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Perfil',
-                        style: theme.textTheme.titleLarge,
-                      ),
+                      Text('Perfil', style: theme.textTheme.titleLarge),
                       const SizedBox(height: 16),
                       Text('Nombre: $nombreUsuario'),
                       if (correoUsuario != null) ...[
@@ -132,9 +130,7 @@ class _InicioConMenuInferiorScreenState
         title: Text(etiquetas[indiceSeguro]),
         automaticallyImplyLeading: false,
       ),
-      body: SafeArea(
-        child: _construirPestana(context, indiceSeguro),
-      ),
+      body: SafeArea(child: _construirPestana(context, indiceSeguro)),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: indiceSeguro,

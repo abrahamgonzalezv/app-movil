@@ -8,10 +8,7 @@ import '../domain/usuario.dart';
 class ElegirPerfilYCursoScreen extends StatefulWidget {
   final SesionMe? sesion;
 
-  const ElegirPerfilYCursoScreen({
-    super.key,
-    this.sesion,
-  });
+  const ElegirPerfilYCursoScreen({super.key, this.sesion});
 
   @override
   State<ElegirPerfilYCursoScreen> createState() =>
@@ -22,10 +19,9 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
   String? _perfilSeleccionado;
   Curso? _cursoSeleccionado;
 
-  List<String> get _perfiles =>
-      widget.sesion?.perfiles.isNotEmpty == true
-          ? widget.sesion!.perfiles
-          : const ['alumno'];
+  List<String> get _perfiles => widget.sesion?.perfiles.isNotEmpty == true
+      ? widget.sesion!.perfiles
+      : const ['alumno'];
 
   List<Curso> get _cursosActivos => (widget.sesion?.cursos ?? const [])
       .where((c) => c.estado.toLowerCase() == 'activa')
@@ -59,7 +55,7 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
 
     final cursoElegido = esAlumno
         ? (_cursoSeleccionado ??
-            (_cursosActivos.isNotEmpty ? _cursosActivos.first : null))
+              (_cursosActivos.isNotEmpty ? _cursosActivos.first : null))
         : null;
 
     context.go(
@@ -77,7 +73,7 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
     final theme = Theme.of(context);
     final puedeContinuar =
         (!_requiereElegirPerfil || _perfilSeleccionado != null) &&
-            (!_requiereElegirCurso || _cursoSeleccionado != null);
+        (!_requiereElegirCurso || _cursoSeleccionado != null);
 
     return Scaffold(
       appBar: AppBar(

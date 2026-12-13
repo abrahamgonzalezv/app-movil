@@ -52,10 +52,7 @@ class AuthRepositorioSimulado implements AuthRepositorio {
       );
     }
 
-    return ResultadoLogin(
-      token: _tokensPorCorreo[correo]!,
-      usuario: usuario,
-    );
+    return ResultadoLogin(token: _tokensPorCorreo[correo]!, usuario: usuario);
   }
 
   @override
@@ -84,9 +81,7 @@ class AuthRepositorioSimulado implements AuthRepositorio {
         return SesionMe(
           usuario: _usuariosPorCorreo['ambos@prueba.app']!,
           perfiles: ['alumno', 'profesor'],
-          cursos: [
-            Curso(id: 101, nombre: 'Curso 1', estado: 'activa'),
-          ],
+          cursos: [Curso(id: 101, nombre: 'Curso 1', estado: 'activa')],
         );
 
       case 'token_simulado_baja':
@@ -101,9 +96,7 @@ class AuthRepositorioSimulado implements AuthRepositorio {
         return SesionMe(
           usuario: _usuariosPorCorreo['alumno@prueba.app']!,
           perfiles: ['alumno'],
-          cursos: [
-            Curso(id: 101, nombre: 'Curso 1', estado: 'activa'),
-          ],
+          cursos: [Curso(id: 101, nombre: 'Curso 1', estado: 'activa')],
         );
     }
   }

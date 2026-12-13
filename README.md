@@ -1,17 +1,16 @@
-# servidores
+# Servidores (App Móvil Flutter)
 
-A new Flutter project.
+Aplicación móvil desarrollada con Flutter que gestiona el arranque, inicio de sesión, recuperación de contraseña, selección de perfil/curso y navegación principal con menú inferior según el rol del usuario.
 
-## Getting Started
+## Requisitos previos
 
-This project is a starting point for a Flutter application.
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) instalado y configurado en el `PATH`.
+- Android Studio con un emulador configurado (o dispositivo físico / navegador para pruebas).
+- Git instalado.
 
-A few resources to get you started if this is your first Flutter project:
+## Instalación
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. Clona el repositorio:
+   ```bash
+   git clone [https://github.com/abrahamgonzalezv/app-movil.git](https://github.com/abrahamgonzalezv/app-movil.git)
+   cd app-movil

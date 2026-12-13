@@ -11,10 +11,10 @@ class SesionServicio {
   // TODO: cambiar a AuthRepositorioApi cuando esté listo
   final AuthRepositorio _authRepositorio;
 
- SesionServicio({
-    AlmacenSesion almacenSesion = const AlmacenSesion(),
+  SesionServicio({
+    AlmacenSesion? almacenSesion,
     AuthRepositorio? authRepositorio,
-  })  : _almacenSesion = almacenSesion,
+  })  : _almacenSesion = almacenSesion ?? AlmacenSesion(),
         _authRepositorio = authRepositorio ?? AuthRepositorioSimulado();
 
   Future<void> cerrarSesion(BuildContext context) async {

@@ -5,7 +5,7 @@ class AlmacenSesion {
   final FlutterSecureStorage _storage;
 
   const AlmacenSesion({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   Future<void> guardarToken(String token) async {
     await _storage.write(key: _claveToken, value: token);
