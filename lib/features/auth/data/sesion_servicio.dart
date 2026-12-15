@@ -14,8 +14,8 @@ class SesionServicio {
   SesionServicio({
     AlmacenSesion? almacenSesion,
     AuthRepositorio? authRepositorio,
-  })  : _almacenSesion = almacenSesion ?? AlmacenSesion(),
-        _authRepositorio = authRepositorio ?? AuthRepositorioSimulado();
+  }) : _almacenSesion = almacenSesion ?? AlmacenSesion(),
+       _authRepositorio = authRepositorio ?? AuthRepositorioSimulado();
 
   Future<void> cerrarSesion(BuildContext context) async {
     final token = await _almacenSesion.leerToken();
