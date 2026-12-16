@@ -19,6 +19,9 @@ class AppTheme {
         headlineMedium: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
       ),
+      inputDecorationTheme: const InputDecorationTheme(
+        border: OutlineInputBorder(),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colorScheme.primary,

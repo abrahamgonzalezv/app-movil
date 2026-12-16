@@ -111,7 +111,6 @@ class _RecuperarContrasenaScreenState extends State<RecuperarContrasenaScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Correo electrónico',
                         prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
                       ),
                       validator: _validarCorreo,
                     ),

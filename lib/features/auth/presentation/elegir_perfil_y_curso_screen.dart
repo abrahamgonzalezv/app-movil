@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../data/sesion_servicio.dart';
+
 import '../domain/curso.dart';
+
 import '../domain/usuario.dart';
 
 class ElegirPerfilYCursoScreen extends StatefulWidget {
@@ -17,6 +20,7 @@ class ElegirPerfilYCursoScreen extends StatefulWidget {
 
 class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
   String? _perfilSeleccionado;
+
   Curso? _cursoSeleccionado;
 
   List<String> get _perfiles => widget.sesion?.perfiles.isNotEmpty == true
@@ -38,7 +42,9 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
   @override
   void initState() {
     super.initState();
+
     _perfilSeleccionado = _perfiles.first;
+
     if (_cursosActivos.isNotEmpty) {
       _cursoSeleccionado = _cursosActivos.first;
     }
@@ -46,10 +52,12 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
 
   void _continuar() {
     final perfil = _perfilSeleccionado ?? _perfiles.first;
+
     final esAlumno = perfil.toLowerCase() == 'alumno';
 
     if (esAlumno && _cursosActivos.isEmpty) {
       context.go('/inscripcion-no-activa');
+
       return;
     }
 
@@ -60,9 +68,12 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
 
     context.go(
       '/inicio-con-menu-inferior',
+
       extra: {
         'usuario': widget.sesion?.usuario,
+
         'perfil': perfil,
+
         'curso': cursoElegido,
       },
     );
@@ -71,6 +82,7 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final puedeContinuar =
         (!_requiereElegirPerfil || _perfilSeleccionado != null) &&
         (!_requiereElegirCurso || _cursoSeleccionado != null);
@@ -78,47 +90,65 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Elegir perfil y curso'),
+
         actions: [
           IconButton(
             tooltip: 'Cerrar sesión',
+
             icon: const Icon(Icons.logout),
+
             onPressed: () => SesionServicio().cerrarSesion(context),
           ),
         ],
       ),
+
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
+
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
+
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
+
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+
                 children: [
                   if (widget.sesion?.usuario != null) ...[
                     Text(
                       'Hola, ${widget.sesion!.usuario.nombre}',
+
                       style: theme.textTheme.titleLarge,
                     ),
+
                     const SizedBox(height: 16),
                   ],
+
                   if (_requiereElegirPerfil) ...[
                     Text(
                       'Selecciona tu perfil',
+
                       style: theme.textTheme.titleMedium,
                     ),
+
                     const SizedBox(height: 8),
+
                     ..._perfiles.map(
                       (perfil) => RadioListTile<String>(
                         title: Text(
                           perfil[0].toUpperCase() + perfil.substring(1),
                         ),
+
                         value: perfil,
+
                         groupValue: _perfilSeleccionado,
+
                         onChanged: (valor) {
                           setState(() {
                             _perfilSeleccionado = valor;
+
                             if (valor?.toLowerCase() == 'alumno' &&
                                 _cursoSeleccionado == null &&
                                 _cursosActivos.isNotEmpty) {
@@ -128,20 +158,29 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
                         },
                       ),
                     ),
+
                     const SizedBox(height: 16),
                   ],
+
                   if (_requiereElegirCurso) ...[
                     Text(
                       'Selecciona un curso activo',
+
                       style: theme.textTheme.titleMedium,
                     ),
+
                     const SizedBox(height: 8),
+
                     ..._cursosActivos.map(
                       (curso) => RadioListTile<Curso>(
                         title: Text(curso.nombre),
+
                         subtitle: Text('Estado: ${curso.estado}'),
+
                         value: curso,
+
                         groupValue: _cursoSeleccionado,
+
                         onChanged: (valor) {
                           setState(() {
                             _cursoSeleccionado = valor;
@@ -149,27 +188,38 @@ class _ElegirPerfilYCursoScreenState extends State<ElegirPerfilYCursoScreen> {
                         },
                       ),
                     ),
+
                     const SizedBox(height: 16),
                   ],
+
                   if (!_requiereElegirPerfil && !_requiereElegirCurso) ...[
                     Text(
                       'Perfil: ${_perfilSeleccionado ?? _perfiles.first}',
+
                       style: theme.textTheme.bodyLarge,
                     ),
+
                     if (_cursosActivos.isNotEmpty) ...[
                       const SizedBox(height: 8),
+
                       Text(
                         'Curso: ${_cursosActivos.first.nombre}',
+
                         style: theme.textTheme.bodyLarge,
                       ),
                     ],
+
                     const SizedBox(height: 16),
                   ],
+
                   const SizedBox(height: 8),
+
                   SizedBox(
                     height: 48,
+
                     child: FilledButton(
                       onPressed: puedeContinuar ? _continuar : null,
+
                       child: const Text('Continuar'),
                     ),
                   ),

@@ -74,7 +74,10 @@ class AuthRepositorioSimulado implements AuthRepositorio {
         return SesionMe(
           usuario: _usuariosPorCorreo['profesor@prueba.app']!,
           perfiles: ['profesor'],
-          cursos: [],
+          cursos: [
+            Curso(id: 201, nombre: 'Curso 1', estado: 'activa'),
+            Curso(id: 202, nombre: 'Curso 2', estado: 'activa'),
+          ],
         );
 
       case 'token_simulado_ambos':

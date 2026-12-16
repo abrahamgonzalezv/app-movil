@@ -8,12 +8,14 @@ class InicioConMenuInferiorScreen extends StatefulWidget {
   final Usuario? usuario;
   final String perfil;
   final Curso? curso;
+  final List<Curso> cursos;
 
   const InicioConMenuInferiorScreen({
     super.key,
     this.usuario,
     this.perfil = 'alumno',
     this.curso,
+    this.cursos = const [],
   });
 
   @override
@@ -53,6 +55,19 @@ class _InicioConMenuInferiorScreenState
     ];
   }
 
+  String get _textoCurso {
+    if (widget.curso != null) {
+      return widget.curso!.nombre;
+    }
+    if (widget.cursos.isNotEmpty) {
+      return widget.cursos.first.nombre;
+    }
+    if (_esProfesor) {
+      return 'Curso 1';
+    }
+    return 'Sin curso asignado';
+  }
+
   Widget _construirPestana(BuildContext context, int index) {
     final etiquetas = _etiquetas;
     final esPerfil = index == etiquetas.length - 1;
@@ -69,9 +84,6 @@ class _InicioConMenuInferiorScreenState
     final theme = Theme.of(context);
     final nombreUsuario = widget.usuario?.nombre ?? 'Usuario';
     final correoUsuario = widget.usuario?.correo;
-    final nombreCurso =
-        widget.curso?.nombre ??
-        (_esProfesor ? 'No aplica (Perfil profesor)' : 'Sin curso asignado');
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -98,7 +110,7 @@ class _InicioConMenuInferiorScreenState
                       const SizedBox(height: 8),
                       Text('Perfil: ${widget.perfil}'),
                       const SizedBox(height: 8),
-                      Text('Curso: $nombreCurso'),
+                      Text('Curso: $_textoCurso'),
                     ],
                   ),
                 ),

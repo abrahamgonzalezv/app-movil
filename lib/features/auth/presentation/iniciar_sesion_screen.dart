@@ -167,7 +167,6 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Correo electrónico',
                         prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
                       ),
                       validator: _validarCorreo,
                     ),
@@ -182,7 +181,6 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
                       decoration: InputDecoration(
                         labelText: 'Contraseña',
                         prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _ocultarContrasena

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/data/sesion_servicio.dart';
+
 class InscripcionNoActivaScreen extends StatelessWidget {
   const InscripcionNoActivaScreen({super.key});
 
   Future<void> _cerrarSesion(BuildContext context) async {
-    // Conecta aquí el cierre de sesión de tu app (por ejemplo, sesion_servicio.dart / almacen_sesion.dart)
-    // y navega a la pantalla de inicio de sesión.
+    await SesionServicio().cerrarSesion(context);
   }
 
   @override
