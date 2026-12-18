@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/error_api.dart';
+import '../../../core/providers/repositorios_provider.dart';
 import '../../../core/storage/almacen_sesion.dart';
-import '../data/auth_repositorio.dart';
-import '../data/auth_repositorio_simulado.dart';
 import '../domain/usuario.dart';
 
-class IniciarSesionScreen extends StatefulWidget {
+class IniciarSesionScreen extends ConsumerStatefulWidget {
   const IniciarSesionScreen({super.key});
 
   @override
-  State<IniciarSesionScreen> createState() => _IniciarSesionScreenState();
+  ConsumerState<IniciarSesionScreen> createState() => _IniciarSesionScreenState();
 }
 
-class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
+class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
   final _formKey = GlobalKey<FormState>();
   final _correoController = TextEditingController();
   final _contrasenaController = TextEditingController();
 
-  // TODO: cambiar a AuthRepositorioApi cuando la API esté lista
-  final AuthRepositorio _authRepositorio = AuthRepositorioSimulado();
   final AlmacenSesion _almacenSesion = const AlmacenSesion();
 
   bool _ocultarContrasena = true;
@@ -79,8 +77,8 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
     final perfilUnico = perfiles.isNotEmpty ? perfiles.first : 'alumno';
     final cursoUnico =
         perfilUnico.toLowerCase() == 'alumno' && cursosActivos.isNotEmpty
-        ? cursosActivos.first
-        : null;
+            ? cursosActivos.first
+            : null;
 
     context.go(
       '/inicio-con-menu-inferior',
@@ -105,14 +103,16 @@ class _IniciarSesionScreenState extends State<IniciarSesionScreen> {
       _cargando = true;
     });
 
+    final authRepositorio = ref.read(authRepositorioProvider);
+
     try {
-      final resultado = await _authRepositorio.login(
+      final resultado = await authRepositorio.login(
         _correoController.text.trim(),
         _contrasenaController.text,
       );
 
       await _almacenSesion.guardarToken(resultado.token);
-      final sesion = await _authRepositorio.obtenerMe(resultado.token);
+      final sesion = await authRepositorio.obtenerMe(resultado.token);
 
       if (!mounted) return;
       _navegarSegunSesion(sesion);

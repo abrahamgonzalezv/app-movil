@@ -1,36 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/api/error_api.dart';
 import '../../../core/config/entorno.dart';
+import '../../../core/providers/repositorios_provider.dart';
 import '../../../core/storage/almacen_sesion.dart';
-import '../../auth/data/auth_repositorio.dart';
-import '../../auth/data/auth_repositorio_simulado.dart';
 import '../../auth/domain/usuario.dart';
-import '../data/config_repositorio.dart';
-import '../data/config_repositorio_simulado.dart';
 import '../domain/config.dart';
 
-class ArranqueScreen extends StatefulWidget {
+class ArranqueScreen extends ConsumerStatefulWidget {
   const ArranqueScreen({super.key});
 
   @override
-  State<ArranqueScreen> createState() => _ArranqueScreenState();
+  ConsumerState<ArranqueScreen> createState() => _ArranqueScreenState();
 }
 
-class _ArranqueScreenState extends State<ArranqueScreen> {
-  late final ConfigRepositorio _configRepositorio = Entorno.usarApiSimulada
-      ? ConfigRepositorioSimulado()
-      : ConfigRepositorioSimulado(); // TODO: reemplazar por ConfigRepositorioApi cuando esté listo
-
-  // TODO: cambiar a AuthRepositorioApi cuando esté listo
-  final AuthRepositorio _authRepositorio = AuthRepositorioSimulado();
+class _ArranqueScreenState extends ConsumerState<ArranqueScreen> {
   final AlmacenSesion _almacenSesion = const AlmacenSesion();
 
   @override
   void initState() {
     super.initState();
-    _iniciarFlujoArranque();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _iniciarFlujoArranque();
+      }
+    });
   }
 
   Future<void> _irABienvenidaLimpiandoToken() async {
@@ -64,8 +60,8 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
     final perfilUnico = perfiles.isNotEmpty ? perfiles.first : 'alumno';
     final cursoUnico =
         perfilUnico.toLowerCase() == 'alumno' && cursosActivos.isNotEmpty
-        ? cursosActivos.first
-        : null;
+            ? cursosActivos.first
+            : null;
 
     context.go(
       '/inicio-con-menu-inferior',
@@ -78,8 +74,11 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
   }
 
   Future<void> _iniciarFlujoArranque() async {
+    final configRepositorio = ref.read(configRepositorioProvider);
+    final authRepositorio = ref.read(authRepositorioProvider);
+
     try {
-      final Config config = await _configRepositorio.obtenerConfiguracion();
+      final Config config = await configRepositorio.obtenerConfiguracion();
       if (!mounted) return;
 
       if (config.mantenimientoActivo) {
@@ -119,7 +118,7 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
       }
 
       try {
-        final sesion = await _authRepositorio.obtenerMe(token);
+        final sesion = await authRepositorio.obtenerMe(token);
         if (!mounted) return;
         _navegarSegunSesion(sesion);
       } on ErrorApi catch (e) {
@@ -138,14 +137,10 @@ class _ArranqueScreenState extends State<ArranqueScreen> {
   }
 
   bool _esVersionMenor(String actual, String minima) {
-    final partesActual = actual
-        .split('.')
-        .map((e) => int.tryParse(e) ?? 0)
-        .toList();
-    final partesMinima = minima
-        .split('.')
-        .map((e) => int.tryParse(e) ?? 0)
-        .toList();
+    final partesActual =
+        actual.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final partesMinima =
+        minima.split('.').map((e) => int.tryParse(e) ?? 0).toList();
 
     for (var i = 0; i < 3; i++) {
       final a = i < partesActual.length ? partesActual[i] : 0;

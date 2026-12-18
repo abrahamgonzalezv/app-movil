@@ -1,26 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/auth_repositorio.dart';
-import '../data/auth_repositorio_simulado.dart';
+import '../../../core/providers/repositorios_provider.dart';
 
-class RecuperarContrasenaScreen extends StatefulWidget {
+class RecuperarContrasenaScreen extends ConsumerStatefulWidget {
   const RecuperarContrasenaScreen({super.key});
 
   @override
-  State<RecuperarContrasenaScreen> createState() =>
+  ConsumerState<RecuperarContrasenaScreen> createState() =>
       _RecuperarContrasenaScreenState();
 }
 
-class _RecuperarContrasenaScreenState extends State<RecuperarContrasenaScreen> {
+class _RecuperarContrasenaScreenState
+    extends ConsumerState<RecuperarContrasenaScreen> {
   static const String _mensajeConfirmacionDefecto =
       'Si el correo está registrado, te enviamos un enlace para cambiar tu contraseña.';
 
   final _formKey = GlobalKey<FormState>();
   final _correoController = TextEditingController();
-
-  // TODO: cambiar a AuthRepositorioApi cuando la API esté lista
-  final AuthRepositorio _authRepositorio = AuthRepositorioSimulado();
 
   bool _enviando = false;
   String? _mensajeConfirmacion;
@@ -53,9 +51,10 @@ class _RecuperarContrasenaScreenState extends State<RecuperarContrasenaScreen> {
       _mensajeConfirmacion = null;
     });
 
+    final authRepositorio = ref.read(authRepositorioProvider);
     String mensaje = _mensajeConfirmacionDefecto;
     try {
-      mensaje = await _authRepositorio.recuperarContrasena(
+      mensaje = await authRepositorio.recuperarContrasena(
         _correoController.text.trim(),
       );
     } catch (_) {
