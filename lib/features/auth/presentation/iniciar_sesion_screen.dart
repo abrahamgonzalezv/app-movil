@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/error_api.dart';
 import '../../../core/providers/repositorios_provider.dart';
 import '../../../core/storage/almacen_sesion.dart';
+import '../application/sesion_provider.dart';
 import '../domain/usuario.dart';
 
 class IniciarSesionScreen extends ConsumerStatefulWidget {
@@ -52,11 +53,14 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
     return null;
   }
 
-  void _navegarSegunSesion(SesionMe sesion) {
-    final perfiles = sesion.perfiles;
-    final cursosActivos = sesion.cursos
-        .where((c) => c.estado.toLowerCase() == 'activa')
-        .toList();
+  Future<void> _navegarSegunSesion(SesionMe sesion) async {
+    final notifier = ref.read(sesionProvider.notifier);
+    await notifier.hidratarDesdeSesionMe(sesion);
+    if (!mounted) return;
+
+    final estado = ref.read(sesionProvider);
+    final perfiles = estado.perfiles;
+    final cursosActivos = estado.cursosActivos;
 
     final tienePerfilAlumno = perfiles.any((p) => p.toLowerCase() == 'alumno');
     final tienePerfilProfesor = perfiles.any(
@@ -68,9 +72,19 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
       return;
     }
 
+    final yaTieneEleccionValida =
+        estado.perfilActivo != null &&
+        (estado.perfilActivo!.toLowerCase() != 'alumno' ||
+            estado.cursoActivo != null);
+
+    if (yaTieneEleccionValida) {
+      context.go('/inicio-con-menu-inferior');
+      return;
+    }
+
     if (perfiles.length > 1 ||
         (tienePerfilAlumno && cursosActivos.length > 1)) {
-      context.go('/elegir-perfil-y-curso', extra: {'sesion': sesion});
+      context.go('/elegir-perfil-y-curso');
       return;
     }
 
@@ -80,14 +94,9 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
             ? cursosActivos.first
             : null;
 
-    context.go(
-      '/inicio-con-menu-inferior',
-      extra: {
-        'usuario': sesion.usuario,
-        'perfil': perfilUnico,
-        'curso': cursoUnico,
-      },
-    );
+    await notifier.confirmarSeleccion(perfil: perfilUnico, curso: cursoUnico);
+    if (!mounted) return;
+    context.go('/inicio-con-menu-inferior');
   }
 
   Future<void> _enviarFormulario() async {
@@ -115,7 +124,7 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
       final sesion = await authRepositorio.obtenerMe(resultado.token);
 
       if (!mounted) return;
-      _navegarSegunSesion(sesion);
+      await _navegarSegunSesion(sesion);
     } on ErrorApi catch (e) {
       if (!mounted) return;
       setState(() {

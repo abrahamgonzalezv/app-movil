@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../application/sesion_provider.dart';
 import '../data/sesion_servicio.dart';
 import '../domain/curso.dart';
-import '../domain/usuario.dart';
 
 class ElegirPerfilYCursoScreen extends ConsumerStatefulWidget {
-  final SesionMe? sesion;
-
-  const ElegirPerfilYCursoScreen({super.key, this.sesion});
+  const ElegirPerfilYCursoScreen({super.key});
 
   @override
   ConsumerState<ElegirPerfilYCursoScreen> createState() =>
@@ -20,62 +18,66 @@ class _ElegirPerfilYCursoScreenState
     extends ConsumerState<ElegirPerfilYCursoScreen> {
   String? _perfilSeleccionado;
   Curso? _cursoSeleccionado;
-
-  List<String> get _perfiles => widget.sesion?.perfiles.isNotEmpty == true
-      ? widget.sesion!.perfiles
-      : const ['alumno'];
-
-  List<Curso> get _cursosActivos => (widget.sesion?.cursos ?? const [])
-      .where((c) => c.estado.toLowerCase() == 'activa')
-      .toList();
-
-  bool get _requiereElegirPerfil => _perfiles.length > 1;
-
-  bool get _esPerfilAlumnoSeleccionado =>
-      (_perfilSeleccionado ?? _perfiles.first).toLowerCase() == 'alumno';
-
-  bool get _requiereElegirCurso =>
-      _esPerfilAlumnoSeleccionado && _cursosActivos.length > 1;
+  bool _inicializado = false;
 
   @override
-  void initState() {
-    super.initState();
-    _perfilSeleccionado = _perfiles.first;
-    if (_cursosActivos.isNotEmpty) {
-      _cursoSeleccionado = _cursosActivos.first;
-    }
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_inicializado) return;
+    final estado = ref.read(sesionProvider);
+    final perfiles =
+        estado.perfiles.isNotEmpty ? estado.perfiles : const ['alumno'];
+    final cursosActivos = estado.cursosActivos;
+
+    _perfilSeleccionado = estado.perfilActivo ?? perfiles.first;
+    _cursoSeleccionado = estado.cursoActivo ??
+        (cursosActivos.isNotEmpty ? cursosActivos.first : null);
+    _inicializado = true;
   }
 
-  void _continuar() {
-    final perfil = _perfilSeleccionado ?? _perfiles.first;
+  Future<void> _continuar() async {
+    final estado = ref.read(sesionProvider);
+    final perfiles =
+        estado.perfiles.isNotEmpty ? estado.perfiles : const ['alumno'];
+    final cursosActivos = estado.cursosActivos;
+
+    final perfil = _perfilSeleccionado ?? perfiles.first;
     final esAlumno = perfil.toLowerCase() == 'alumno';
 
-    if (esAlumno && _cursosActivos.isEmpty) {
+    if (esAlumno && cursosActivos.isEmpty) {
       context.go('/inscripcion-no-activa');
       return;
     }
 
     final cursoElegido = esAlumno
         ? (_cursoSeleccionado ??
-              (_cursosActivos.isNotEmpty ? _cursosActivos.first : null))
+              (cursosActivos.isNotEmpty ? cursosActivos.first : null))
         : null;
 
-    context.go(
-      '/inicio-con-menu-inferior',
-      extra: {
-        'usuario': widget.sesion?.usuario,
-        'perfil': perfil,
-        'curso': cursoElegido,
-      },
-    );
+    await ref.read(sesionProvider.notifier).confirmarSeleccion(
+          perfil: perfil,
+          curso: cursoElegido,
+        );
+    if (!mounted) return;
+    context.go('/inicio-con-menu-inferior');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final estado = ref.watch(sesionProvider);
+    final perfiles =
+        estado.perfiles.isNotEmpty ? estado.perfiles : const ['alumno'];
+    final cursosActivos = estado.cursosActivos;
+
+    final requiereElegirPerfil = perfiles.length > 1;
+    final esAlumno =
+        (_perfilSeleccionado ?? perfiles.first).toLowerCase() == 'alumno';
+    final requiereElegirCurso = esAlumno && cursosActivos.length > 1;
+
     final puedeContinuar =
-        (!_requiereElegirPerfil || _perfilSeleccionado != null) &&
-        (!_requiereElegirCurso || _cursoSeleccionado != null);
+        (!requiereElegirPerfil || _perfilSeleccionado != null) &&
+        (!requiereElegirCurso || _cursoSeleccionado != null);
 
     return Scaffold(
       appBar: AppBar(
@@ -98,20 +100,20 @@ class _ElegirPerfilYCursoScreenState
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.sesion?.usuario != null) ...[
+                  if (estado.usuario != null) ...[
                     Text(
-                      'Hola, ${widget.sesion!.usuario.nombre}',
+                      'Hola, ${estado.usuario!.nombre}',
                       style: theme.textTheme.titleLarge,
                     ),
                     const SizedBox(height: 16),
                   ],
-                  if (_requiereElegirPerfil) ...[
+                  if (requiereElegirPerfil) ...[
                     Text(
                       'Selecciona tu perfil',
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
-                    ..._perfiles.map(
+                    ...perfiles.map(
                       (perfil) => RadioListTile<String>(
                         title: Text(
                           perfil[0].toUpperCase() + perfil.substring(1),
@@ -123,8 +125,8 @@ class _ElegirPerfilYCursoScreenState
                             _perfilSeleccionado = valor;
                             if (valor?.toLowerCase() == 'alumno' &&
                                 _cursoSeleccionado == null &&
-                                _cursosActivos.isNotEmpty) {
-                              _cursoSeleccionado = _cursosActivos.first;
+                                cursosActivos.isNotEmpty) {
+                              _cursoSeleccionado = cursosActivos.first;
                             }
                           });
                         },
@@ -132,13 +134,13 @@ class _ElegirPerfilYCursoScreenState
                     ),
                     const SizedBox(height: 16),
                   ],
-                  if (_requiereElegirCurso) ...[
+                  if (requiereElegirCurso) ...[
                     Text(
                       'Selecciona un curso activo',
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
-                    ..._cursosActivos.map(
+                    ...cursosActivos.map(
                       (curso) => RadioListTile<Curso>(
                         title: Text(curso.nombre),
                         subtitle: Text('Estado: ${curso.estado}'),
@@ -153,15 +155,15 @@ class _ElegirPerfilYCursoScreenState
                     ),
                     const SizedBox(height: 16),
                   ],
-                  if (!_requiereElegirPerfil && !_requiereElegirCurso) ...[
+                  if (!requiereElegirPerfil && !requiereElegirCurso) ...[
                     Text(
-                      'Perfil: ${_perfilSeleccionado ?? _perfiles.first}',
+                      'Perfil: ${_perfilSeleccionado ?? perfiles.first}',
                       style: theme.textTheme.bodyLarge,
                     ),
-                    if (_cursosActivos.isNotEmpty) ...[
+                    if (cursosActivos.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Curso: ${_cursosActivos.first.nombre}',
+                        'Curso: ${cursosActivos.first.nombre}',
                         style: theme.textTheme.bodyLarge,
                       ),
                     ],
@@ -184,7 +186,6 @@ class _ElegirPerfilYCursoScreenState
     );
   }
 }
-
 
 
 

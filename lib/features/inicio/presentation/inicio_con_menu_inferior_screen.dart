@@ -1,23 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/application/sesion_provider.dart';
 import '../../auth/data/sesion_servicio.dart';
 import '../../auth/domain/curso.dart';
-import '../../auth/domain/usuario.dart';
 
 class InicioConMenuInferiorScreen extends ConsumerStatefulWidget {
-  final Usuario? usuario;
-  final String perfil;
-  final Curso? curso;
-  final List<Curso> cursos;
-
-  const InicioConMenuInferiorScreen({
-    super.key,
-    this.usuario,
-    this.perfil = 'alumno',
-    this.curso,
-    this.cursos = const [],
-  });
+  const InicioConMenuInferiorScreen({super.key});
 
   @override
   ConsumerState<InicioConMenuInferiorScreen> createState() =>
@@ -28,17 +17,17 @@ class _InicioConMenuInferiorScreenState
     extends ConsumerState<InicioConMenuInferiorScreen> {
   int _indiceActual = 0;
 
-  bool get _esProfesor => widget.perfil.toLowerCase() == 'profesor';
+  bool _esPerfilProfesor(String perfil) => perfil.toLowerCase() == 'profesor';
 
-  List<String> get _etiquetas {
-    if (_esProfesor) {
+  List<String> _etiquetas(String perfil) {
+    if (_esPerfilProfesor(perfil)) {
       return const ['Inicio', 'Grupos', 'Calendario', 'Avisos', 'Perfil'];
     }
     return const ['Inicio', 'Cursos', 'Calendario', 'Avisos', 'Perfil'];
   }
 
-  List<IconData> get _iconos {
-    if (_esProfesor) {
+  List<IconData> _iconos(String perfil) {
+    if (_esPerfilProfesor(perfil)) {
       return const [
         Icons.home_outlined,
         Icons.groups_outlined,
@@ -56,21 +45,99 @@ class _InicioConMenuInferiorScreenState
     ];
   }
 
-  String get _textoCurso {
-    if (widget.curso != null) {
-      return widget.curso!.nombre;
+  String _textoCurso(SesionEstado estado, String perfil) {
+    if (estado.cursoActivo != null) {
+      return estado.cursoActivo!.nombre;
     }
-    if (widget.cursos.isNotEmpty) {
-      return widget.cursos.first.nombre;
+    final activos = estado.cursosActivos;
+    if (activos.isNotEmpty) {
+      return activos.first.nombre;
     }
-    if (_esProfesor) {
+    if (_esPerfilProfesor(perfil)) {
       return 'Curso 1';
     }
     return 'Sin curso asignado';
   }
 
-  Widget _construirPestana(BuildContext context, int index) {
-    final etiquetas = _etiquetas;
+  Future<void> _mostrarSelectorPerfil(
+    BuildContext context,
+    SesionEstado estado,
+    SesionNotifier notifier,
+  ) async {
+    final elegido = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Seleccionar perfil'),
+              subtitle: Text('El cambio se guarda sin cerrar sesión'),
+            ),
+            ...estado.perfiles.map(
+              (perfil) => ListTile(
+                title: Text(perfil[0].toUpperCase() + perfil.substring(1)),
+                trailing: perfil == estado.perfilActivo
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.pop(ctx, perfil),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (elegido != null && elegido != estado.perfilActivo) {
+      await notifier.cambiarPerfil(elegido);
+    }
+  }
+
+  Future<void> _mostrarSelectorCurso(
+    BuildContext context,
+    SesionEstado estado,
+    SesionNotifier notifier,
+  ) async {
+    final cursosActivos = estado.cursosActivos;
+    final elegido = await showModalBottomSheet<Curso>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Seleccionar curso activo'),
+              subtitle: Text('El cambio se guarda sin cerrar sesión'),
+            ),
+            ...cursosActivos.map(
+              (curso) => ListTile(
+                title: Text(curso.nombre),
+                subtitle: Text('Estado: ${curso.estado}'),
+                trailing: curso == estado.cursoActivo
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.pop(ctx, curso),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (elegido != null && elegido != estado.cursoActivo) {
+      await notifier.cambiarCurso(elegido);
+    }
+  }
+
+  Widget _construirPestana(
+    BuildContext context,
+    int index,
+    SesionEstado estado,
+    SesionNotifier notifier,
+  ) {
+    final perfil = estado.perfilActivo ??
+        (estado.perfiles.isNotEmpty ? estado.perfiles.first : 'alumno');
+    final etiquetas = _etiquetas(perfil);
     final esPerfil = index == etiquetas.length - 1;
 
     if (!esPerfil) {
@@ -83,8 +150,8 @@ class _InicioConMenuInferiorScreenState
     }
 
     final theme = Theme.of(context);
-    final nombreUsuario = widget.usuario?.nombre ?? 'Usuario';
-    final correoUsuario = widget.usuario?.correo;
+    final nombreUsuario = estado.usuario?.nombre ?? 'Usuario';
+    final correoUsuario = estado.usuario?.correo;
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -109,14 +176,39 @@ class _InicioConMenuInferiorScreenState
                         Text('Correo: $correoUsuario'),
                       ],
                       const SizedBox(height: 8),
-                      Text('Perfil: ${widget.perfil}'),
+                      Text('Perfil: $perfil'),
                       const SizedBox(height: 8),
-                      Text('Curso: $_textoCurso'),
+                      Text('Curso: ${_textoCurso(estado, perfil)}'),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              if (estado.puedeCambiarPerfil) ...[
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        _mostrarSelectorPerfil(context, estado, notifier),
+                    icon: const Icon(Icons.switch_account_outlined),
+                    label: const Text('Cambiar perfil'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (estado.puedeCambiarCurso) ...[
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        _mostrarSelectorCurso(context, estado, notifier),
+                    icon: const Icon(Icons.swap_horiz),
+                    label: const Text('Cambiar curso'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 12),
               SizedBox(
                 height: 48,
                 child: FilledButton.icon(
@@ -135,8 +227,13 @@ class _InicioConMenuInferiorScreenState
 
   @override
   Widget build(BuildContext context) {
-    final etiquetas = _etiquetas;
-    final iconos = _iconos;
+    final estado = ref.watch(sesionProvider);
+    final notifier = ref.read(sesionProvider.notifier);
+
+    final perfil = estado.perfilActivo ??
+        (estado.perfiles.isNotEmpty ? estado.perfiles.first : 'alumno');
+    final etiquetas = _etiquetas(perfil);
+    final iconos = _iconos(perfil);
     final indiceSeguro = _indiceActual.clamp(0, etiquetas.length - 1);
 
     return Scaffold(
@@ -144,7 +241,9 @@ class _InicioConMenuInferiorScreenState
         title: Text(etiquetas[indiceSeguro]),
         automaticallyImplyLeading: false,
       ),
-      body: SafeArea(child: _construirPestana(context, indiceSeguro)),
+      body: SafeArea(
+        child: _construirPestana(context, indiceSeguro, estado, notifier),
+      ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: indiceSeguro,
@@ -164,7 +263,6 @@ class _InicioConMenuInferiorScreenState
     );
   }
 }
-
 
 
 
