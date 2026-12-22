@@ -20,6 +20,9 @@ class ArranqueScreen extends ConsumerStatefulWidget {
 class _ArranqueScreenState extends ConsumerState<ArranqueScreen> {
   final AlmacenSesion _almacenSesion = const AlmacenSesion();
 
+  bool _cargando = true;
+  String? _mensajeSinRed;
+
   @override
   void initState() {
     super.initState();
@@ -84,6 +87,11 @@ class _ArranqueScreenState extends ConsumerState<ArranqueScreen> {
   }
 
   Future<void> _iniciarFlujoArranque() async {
+    setState(() {
+      _cargando = true;
+      _mensajeSinRed = null;
+    });
+
     final configRepositorio = ref.read(configRepositorioProvider);
     final authRepositorio = ref.read(authRepositorioProvider);
 
@@ -131,6 +139,12 @@ class _ArranqueScreenState extends ConsumerState<ArranqueScreen> {
         final sesion = await authRepositorio.obtenerMe(token);
         if (!mounted) return;
         await _navegarSegunSesion(sesion);
+      } on ErrorSinRed catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _cargando = false;
+          _mensajeSinRed = e.mensaje;
+        });
       } on ErrorApi catch (e) {
         if (e.codigo == 'sesion_invalida') {
           await _irABienvenidaLimpiandoToken();
@@ -140,6 +154,12 @@ class _ArranqueScreenState extends ConsumerState<ArranqueScreen> {
       } catch (_) {
         await _irABienvenidaLimpiandoToken();
       }
+    } on ErrorSinRed catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cargando = false;
+        _mensajeSinRed = e.mensaje;
+      });
     } catch (_) {
       if (!mounted) return;
       context.go('/bienvenida');
@@ -167,19 +187,41 @@ class _ArranqueScreenState extends ConsumerState<ArranqueScreen> {
 
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.school_rounded,
-              size: 80,
-              color: theme.colorScheme.primary,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.school_rounded,
+                  size: 80,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 16),
+                if (_mensajeSinRed != null) ...[
+                  Text(
+                    _mensajeSinRed!,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: _cargando ? null : _iniciarFlujoArranque,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reintentar'),
+                  ),
+                ] else ...[
+                  Text('Cargando...', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 24),
+                  const CircularProgressIndicator(),
+                ],
+              ],
             ),
-            const SizedBox(height: 16),
-            Text('Cargando...', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 24),
-            const CircularProgressIndicator(),
-          ],
+          ),
         ),
       ),
     );

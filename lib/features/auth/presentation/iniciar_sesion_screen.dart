@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,13 +26,59 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
 
   bool _ocultarContrasena = true;
   bool _cargando = false;
+  bool _mostrarReintentarSinRed = false;
   String? _mensajeError;
+  ErrorApi? _ultimoErrorBloqueo;
+  int _segundosBloqueoRestantes = 0;
+  Timer? _timerBloqueo;
 
   @override
   void dispose() {
+    _timerBloqueo?.cancel();
     _correoController.dispose();
     _contrasenaController.dispose();
     super.dispose();
+  }
+
+  void _iniciarContadorBloqueo(ErrorApi error) {
+    _timerBloqueo?.cancel();
+
+    final segundosIniciales = error.reintentarEnSegundos ?? 900;
+    if (segundosIniciales <= 0) {
+      setState(() {
+        _ultimoErrorBloqueo = null;
+        _segundosBloqueoRestantes = 0;
+        _mensajeError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _ultimoErrorBloqueo = error;
+      _segundosBloqueoRestantes = segundosIniciales;
+      _mostrarReintentarSinRed = false;
+      _mensajeError = error.mensaje;
+    });
+
+    _timerBloqueo = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_segundosBloqueoRestantes <= 1) {
+        timer.cancel();
+        setState(() {
+          _segundosBloqueoRestantes = 0;
+          _ultimoErrorBloqueo = null;
+          _mensajeError = null;
+        });
+      } else {
+        setState(() {
+          _segundosBloqueoRestantes -= 1;
+        });
+      }
+    });
   }
 
   String? _validarCorreo(String? valor) {
@@ -100,8 +148,11 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
   }
 
   Future<void> _enviarFormulario() async {
+    if (_segundosBloqueoRestantes > 0) return;
+
     setState(() {
       _mensajeError = null;
+      _mostrarReintentarSinRed = false;
     });
 
     if (!_formKey.currentState!.validate()) {
@@ -124,16 +175,31 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
       final sesion = await authRepositorio.obtenerMe(resultado.token);
 
       if (!mounted) return;
+      _timerBloqueo?.cancel();
+      _ultimoErrorBloqueo = null;
+      _segundosBloqueoRestantes = 0;
       await _navegarSegunSesion(sesion);
-    } on ErrorApi catch (e) {
+    } on ErrorSinRed catch (e) {
       if (!mounted) return;
       setState(() {
         _mensajeError = e.mensaje;
+        _mostrarReintentarSinRed = true;
       });
+    } on ErrorApi catch (e) {
+      if (!mounted) return;
+      if (e.esCuentaBloqueada) {
+        _iniciarContadorBloqueo(e);
+      } else {
+        setState(() {
+          _mensajeError = e.mensaje;
+          _mostrarReintentarSinRed = false;
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _mensajeError = e.toString();
+        _mostrarReintentarSinRed = false;
       });
     } finally {
       if (mounted) {
@@ -147,6 +213,13 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final bloqueado = _segundosBloqueoRestantes > 0;
+    final textoReintento = bloqueado
+        ? (_ultimoErrorBloqueo?.textoReintentoMinutos(
+              _segundosBloqueoRestantes,
+            ) ??
+            'Intenta de nuevo en ${(_segundosBloqueoRestantes / 60).ceil()} min')
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -172,7 +245,7 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
                       controller: _correoController,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      enabled: !_cargando,
+                      enabled: !_cargando && !bloqueado,
                       decoration: const InputDecoration(
                         labelText: 'Correo electrónico',
                         prefixIcon: Icon(Icons.email_outlined),
@@ -184,9 +257,9 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
                       controller: _contrasenaController,
                       obscureText: _ocultarContrasena,
                       textInputAction: TextInputAction.done,
-                      enabled: !_cargando,
+                      enabled: !_cargando && !bloqueado,
                       onFieldSubmitted: (_) =>
-                          _cargando ? null : _enviarFormulario(),
+                          (_cargando || bloqueado) ? null : _enviarFormulario(),
                       decoration: InputDecoration(
                         labelText: 'Contraseña',
                         prefixIcon: const Icon(Icons.lock_outline),
@@ -225,11 +298,30 @@ class _IniciarSesionScreenState extends ConsumerState<IniciarSesionScreen> {
                         ),
                       ),
                     ],
+                    if (textoReintento != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        textoReintento,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    if (_mostrarReintentarSinRed && !_cargando) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: bloqueado ? null : _enviarFormulario,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reintentar'),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     SizedBox(
                       height: 48,
                       child: FilledButton(
-                        onPressed: _cargando ? null : _enviarFormulario,
+                        onPressed:
+                            (_cargando || bloqueado) ? null : _enviarFormulario,
                         child: _cargando
                             ? const SizedBox(
                                 width: 22,
