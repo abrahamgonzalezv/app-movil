@@ -17,7 +17,7 @@ class Entorno {
       'Hay una nueva versión disponible. Actualiza la app para continuar.';
 
   // Simulación de falta de conexión 
-  static const bool simularSinRed = true;
+  static const bool simularSinRed = false;
   static const String mensajeSinRedSimulado =
       'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.';
 }

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/application/sesion_provider.dart';
+import '../../auth/data/auth_repositorio_simulado.dart';
 import '../../auth/data/sesion_servicio.dart';
 import '../../auth/domain/curso.dart';
+import '../../auth/presentation/cambiar_contrasena_screen.dart';
 
 class InicioConMenuInferiorScreen extends ConsumerStatefulWidget {
   const InicioConMenuInferiorScreen({super.key});
@@ -208,6 +210,23 @@ class _InicioConMenuInferiorScreenState
                 ),
                 const SizedBox(height: 12),
               ],
+              SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CambiarContrasenaScreen(
+                          repositorio: AuthRepositorioSimulado(),
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.lock_reset),
+                  label: const Text('Cambiar contraseña'),
+                ),
+              ),
               const SizedBox(height: 12),
               SizedBox(
                 height: 48,

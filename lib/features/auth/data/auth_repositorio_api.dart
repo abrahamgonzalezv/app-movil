@@ -25,6 +25,16 @@ class AuthRepositorioApi implements AuthRepositorio {
     throw UnimplementedError('API real pendiente');
   }
 
+    @override
+  Future<String> cambiarContrasena({
+    required String actual,
+    required String nueva,
+  }) async {
+    // TODO: Implementar llamada real POST /auth/cambiar-contrasena con Dio
+    throw UnimplementedError('API real pendiente');
+  }
+
+
   @override
   Future<void> logout(String token) async {
     // TODO: Implementar llamada real POST /auth/logout

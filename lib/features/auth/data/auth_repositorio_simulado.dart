@@ -175,4 +175,30 @@ class AuthRepositorioSimulado implements AuthRepositorio {
     _verificarSinRed();
     await Future.delayed(const Duration(milliseconds: 800));
   }
+    @override
+  Future<String> cambiarContrasena({
+    required String actual,
+    required String nueva,
+  }) async {
+    _verificarSinRed();
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    if (actual != 'Prueba123') {
+      throw ErrorApi(
+        codigo: 'datos_invalidos',
+        mensaje: 'La contraseña actual no es correcta.',
+      );
+    }
+
+    if (nueva.length < 8) {
+      throw ErrorApi(
+        codigo: 'datos_invalidos',
+        mensaje: 'La nueva contraseña debe tener al menos 8 caracteres.',
+      );
+    }
+
+    // Simula 200 { "mensaje": "Tu contraseña se actualizó." } sin persistir el cambio.
+    return 'Tu contraseña se actualizó.';
+  }
+
 }
