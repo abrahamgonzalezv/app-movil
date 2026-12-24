@@ -118,7 +118,15 @@ class AuthRepositorioSimulado implements AuthRepositorio {
     _verificarSinRed();
     await Future.delayed(const Duration(milliseconds: 800));
 
-    switch (token) {
+    final tokenLimpio = token.trim();
+    if (tokenLimpio.isEmpty) {
+      throw ErrorApi(
+        codigo: 'sesion_invalida',
+        mensaje: 'La sesión no es válida o ha expirado.',
+      );
+    }
+
+    switch (tokenLimpio) {
       case 'token_simulado_varios':
         return SesionMe(
           usuario: _usuariosPorCorreo['varios@prueba.app']!,
@@ -154,11 +162,16 @@ class AuthRepositorioSimulado implements AuthRepositorio {
         );
 
       case 'token_simulado_alumno':
-      default:
         return SesionMe(
           usuario: _usuariosPorCorreo['alumno@prueba.app']!,
           perfiles: ['alumno'],
           cursos: [Curso(id: 101, nombre: 'Curso 1', estado: 'activa')],
+        );
+
+      default:
+        throw ErrorApi(
+          codigo: 'sesion_invalida',
+          mensaje: 'La sesión no es válida o ha expirado.',
         );
     }
   }
@@ -175,7 +188,8 @@ class AuthRepositorioSimulado implements AuthRepositorio {
     _verificarSinRed();
     await Future.delayed(const Duration(milliseconds: 800));
   }
-    @override
+
+  @override
   Future<String> cambiarContrasena({
     required String actual,
     required String nueva,
@@ -200,5 +214,4 @@ class AuthRepositorioSimulado implements AuthRepositorio {
     // Simula 200 { "mensaje": "Tu contraseña se actualizó." } sin persistir el cambio.
     return 'Tu contraseña se actualizó.';
   }
-
 }
