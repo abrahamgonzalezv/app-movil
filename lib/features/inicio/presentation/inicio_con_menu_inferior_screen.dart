@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/error_api.dart';
 import '../../auth/application/sesion_provider.dart';
 import '../../auth/data/auth_repositorio_simulado.dart';
 import '../../auth/data/sesion_servicio.dart';
 import '../../auth/domain/curso.dart';
 import '../../auth/presentation/cambiar_contrasena_screen.dart';
+import '../../materias/application/materias_provider.dart';
+import '../../materias/domain/modelos_materias.dart';
+import '../../materias/presentation/detalle_materia_screen.dart';
+import '../application/inicio_provider.dart';
+import '../domain/modelos_inicio.dart';
 
 class InicioConMenuInferiorScreen extends ConsumerStatefulWidget {
   const InicioConMenuInferiorScreen({super.key});
@@ -18,6 +24,7 @@ class InicioConMenuInferiorScreen extends ConsumerStatefulWidget {
 class _InicioConMenuInferiorScreenState
     extends ConsumerState<InicioConMenuInferiorScreen> {
   int _indiceActual = 0;
+  bool _redirigiendoPor401 = false;
 
   bool _esPerfilProfesor(String perfil) => perfil.toLowerCase() == 'profesor';
 
@@ -47,6 +54,16 @@ class _InicioConMenuInferiorScreenState
     ];
   }
 
+  int? _resolverCursoId(SesionEstado estado) {
+    if (estado.cursoActivo != null) {
+      return estado.cursoActivo!.id;
+    }
+    if (estado.cursosActivos.isNotEmpty) {
+      return estado.cursosActivos.first.id;
+    }
+    return null;
+  }
+
   String _textoCurso(SesionEstado estado, String perfil) {
     if (estado.cursoActivo != null) {
       return estado.cursoActivo!.nombre;
@@ -59,6 +76,27 @@ class _InicioConMenuInferiorScreenState
       return 'Sin curso asignado';
     }
     return 'Sin curso asignado';
+  }
+
+  void _manejar401SiAplica(Object error) {
+    if (_redirigiendoPor401 || !mounted) return;
+    if (error is ErrorApi &&
+        (error.codigoEstado == 401 || error.codigo == 'sesion_invalida')) {
+      _redirigiendoPor401 = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.mensaje.isNotEmpty
+                  ? error.mensaje
+                  : 'Tu sesión expiró. Inicia sesión nuevamente.',
+            ),
+          ),
+        );
+        await SesionServicio().cerrarSesion(context, ref);
+      });
+    }
   }
 
   Future<void> _mostrarSelectorPerfil(
@@ -131,6 +169,266 @@ class _InicioConMenuInferiorScreenState
     }
   }
 
+  Widget _construirPestanaInicio(
+    BuildContext context,
+    SesionEstado estado,
+    String perfil,
+  ) {
+    if (_esPerfilProfesor(perfil)) {
+      return Center(
+        child: Text(
+          'Panel de inicio docente próximamente',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      );
+    }
+
+    final cursoId = _resolverCursoId(estado);
+    if (cursoId == null) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('No tienes un curso activo asignado.'),
+        ),
+      );
+    }
+
+    final token = (estado.usuario != null) ? 'token_simulado_ok' : '';
+    final sesionInicio = SesionInicio(cursoId: cursoId, token: token);
+    final asyncInicio = ref.watch(inicioAlumnoProvider(sesionInicio));
+
+    return asyncInicio.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) {
+        _manejar401SiAplica(error);
+        final mensaje = error is ErrorApi
+            ? error.mensaje
+            : 'No se pudo cargar el inicio del curso.';
+
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 42),
+                const SizedBox(height: 12),
+                Text(mensaje, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () =>
+                      ref.invalidate(inicioAlumnoProvider(sesionInicio)),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      data: (InicioAlumno inicio) {
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(inicioAlumnoProvider(sesionInicio));
+            await ref.read(inicioAlumnoProvider(sesionInicio).future);
+          },
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Clase de hoy',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      if (inicio.claseHoy == null)
+                        const Text('Sin clase programada para hoy.')
+                      else ...[
+                        Text(
+                          inicio.claseHoy!.materia,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text('Enlace: ${inicio.claseHoy!.enlace}'),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Entregas (${inicio.entregas.length})',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      if (inicio.entregas.isEmpty)
+                        const Text('No hay entregas pendientes.')
+                      else
+                        ...inicio.entregas.map(
+                          (e) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.assignment_outlined),
+                            title: Text(e.titulo),
+                            subtitle: Text(e.materia),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cuestionarios (${inicio.cuestionarios.length})',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      if (inicio.cuestionarios.isEmpty)
+                        const Text('No hay cuestionarios activos.')
+                      else
+                        ...inicio.cuestionarios.map(
+                          (q) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.quiz_outlined),
+                            title: Text(q.titulo),
+                            subtitle: Text(
+                              '${q.materia} · ${q.duracionMin} min',
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Avisos sin leer'),
+                  trailing: CircleAvatar(
+                    radius: 14,
+                    child: Text('${inicio.avisosSinLeer}'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _construirPestanaCursos(
+    BuildContext context,
+    SesionEstado estado,
+    String perfil,
+  ) {
+    final cursoId = _resolverCursoId(estado);
+    if (cursoId == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            _esPerfilProfesor(perfil)
+                ? 'No tienes un grupo o curso asignado.'
+                : 'No tienes un curso activo asignado.',
+          ),
+        ),
+      );
+    }
+
+    final token = (estado.usuario != null) ? 'token_simulado_ok' : '';
+    final consulta = ConsultaCurso(cursoId: cursoId, token: token);
+    final asyncMaterias = ref.watch(materiasProvider(consulta));
+
+    return asyncMaterias.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) {
+        _manejar401SiAplica(error);
+        final mensaje = error is ErrorApi
+            ? error.mensaje
+            : 'No se pudieron cargar las materias.';
+
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 42),
+                const SizedBox(height: 12),
+                Text(mensaje, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => ref.invalidate(materiasProvider(consulta)),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Reintentar'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      data: (List<Materia> materias) {
+        if (materias.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('No hay materias registradas en este curso.'),
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(materiasProvider(consulta));
+            await ref.read(materiasProvider(consulta).future);
+          },
+          child: ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: materias.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, i) {
+              final materia = materias[i];
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.book_outlined),
+                  title: Text(materia.nombre),
+                  subtitle: Text('ID: ${materia.id}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DetalleMateriaScreen(materia: materia),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
   Widget _construirPestana(
     BuildContext context,
     int index,
@@ -141,6 +439,14 @@ class _InicioConMenuInferiorScreenState
         (estado.perfiles.isNotEmpty ? estado.perfiles.first : 'alumno');
     final etiquetas = _etiquetas(perfil);
     final esPerfil = index == etiquetas.length - 1;
+
+    if (index == 0) {
+      return _construirPestanaInicio(context, estado, perfil);
+    }
+
+    if (index == 1) {
+      return _construirPestanaCursos(context, estado, perfil);
+    }
 
     if (!esPerfil) {
       return Center(
@@ -255,6 +561,16 @@ class _InicioConMenuInferiorScreenState
     final iconos = _iconos(perfil);
     final indiceSeguro = _indiceActual.clamp(0, etiquetas.length - 1);
 
+    final cursoId = _resolverCursoId(estado);
+    int avisosSinLeer = 0;
+    if (!_esPerfilProfesor(perfil) && cursoId != null) {
+      final token = (estado.usuario != null) ? 'token_simulado_ok' : '';
+      final asyncInicio = ref.watch(
+        inicioAlumnoProvider(SesionInicio(cursoId: cursoId, token: token)),
+      );
+      avisosSinLeer = asyncInicio.asData?.value.avisosSinLeer ?? 0;
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(etiquetas[indiceSeguro]),
@@ -273,10 +589,19 @@ class _InicioConMenuInferiorScreenState
         },
         items: List.generate(
           etiquetas.length,
-          (i) => BottomNavigationBarItem(
-            icon: Icon(iconos[i]),
-            label: etiquetas[i],
-          ),
+          (i) {
+            final esAvisos = i == 3;
+            final iconWidget = esAvisos && avisosSinLeer > 0
+                ? Badge(
+                    label: Text('$avisosSinLeer'),
+                    child: Icon(iconos[i]),
+                  )
+                : Icon(iconos[i]);
+            return BottomNavigationBarItem(
+              icon: iconWidget,
+              label: etiquetas[i],
+            );
+          },
         ),
       ),
     );

@@ -42,6 +42,20 @@ class ErrorApi implements Exception {
     );
   }
 
+  factory ErrorApi.respuesta401SesionInvalida({
+    String mensaje = 'Sesión inválida o expirada.',
+  }) {
+    return ErrorApi.fromJson(
+      {
+        'error': {
+          'codigo': 'sesion_invalida',
+          'mensaje': mensaje,
+        },
+      },
+      codigoEstado: 401,
+    );
+  }
+
   factory ErrorApi.respuesta429CuentaBloqueada({
     required int reintentarEnSegundos,
     String mensaje = 'Demasiados intentos. Intenta de nuevo más tarde.',
@@ -59,6 +73,8 @@ class ErrorApi implements Exception {
   }
 
   bool get esCuentaBloqueada => codigo == 'cuenta_bloqueada';
+
+  bool get esSesionInvalida => codigo == 'sesion_invalida' || codigoEstado == 401;
 
   String? textoReintentoMinutos([int? segundosOverride]) {
     final segundos = segundosOverride ?? reintentarEnSegundos;

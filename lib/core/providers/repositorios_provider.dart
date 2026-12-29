@@ -6,6 +6,12 @@ import '../../features/arranque/data/config_repositorio_simulado.dart';
 import '../../features/auth/data/auth_repositorio.dart';
 import '../../features/auth/data/auth_repositorio_api.dart';
 import '../../features/auth/data/auth_repositorio_simulado.dart';
+import '../../features/inicio/data/inicio_repositorio.dart';
+import '../../features/inicio/data/inicio_repositorio_api.dart';
+import '../../features/inicio/data/inicio_repositorio_simulado.dart';
+import '../../features/materias/data/materias_repositorio.dart';
+import '../../features/materias/data/materias_repositorio_api.dart';
+import '../../features/materias/data/materias_repositorio_simulado.dart';
 import '../api/api_client.dart';
 import '../config/entorno.dart';
 
@@ -26,4 +32,18 @@ final authRepositorioProvider = Provider<AuthRepositorio>((ref) {
     return AuthRepositorioSimulado();
   }
   return AuthRepositorioApi(ref.read(clienteApiProvider));
+});
+
+final inicioRepositorioProvider = Provider<InicioRepositorio>((ref) {
+  if (Entorno.usarApiSimulada) {
+    return InicioRepositorioSimulado();
+  }
+  return InicioRepositorioApi(ref.read(clienteApiProvider));
+});
+
+final materiasRepositorioProvider = Provider<MateriasRepositorio>((ref) {
+  if (Entorno.usarApiSimulada) {
+    return MateriasRepositorioSimulado();
+  }
+  return MateriasRepositorioApi(ref.read(clienteApiProvider));
 });
