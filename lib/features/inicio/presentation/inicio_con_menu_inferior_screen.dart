@@ -196,6 +196,8 @@ class _InicioConMenuInferiorScreenState
     final token = (estado.usuario != null) ? 'token_simulado_ok' : '';
     final sesionInicio = SesionInicio(cursoId: cursoId, token: token);
     final asyncInicio = ref.watch(inicioAlumnoProvider(sesionInicio));
+    final nombreUsuario = estado.usuario?.nombre ?? 'Alumno';
+    final cursoActivoTexto = _textoCurso(estado, perfil);
 
     return asyncInicio.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -227,6 +229,12 @@ class _InicioConMenuInferiorScreenState
         );
       },
       data: (InicioAlumno inicio) {
+        final ahora = DateTime.now();
+        final limite7Dias = ahora.add(const Duration(days: 7));
+        final entregasProximas = inicio.entregas.where((e) {
+          return !e.vence.isBefore(ahora) && !e.vence.isAfter(limite7Dias);
+        }).toList();
+
         return RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(inicioAlumnoProvider(sesionInicio));
@@ -235,6 +243,23 @@ class _InicioConMenuInferiorScreenState
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hola, $nombreUsuario',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 4),
+                      Text('Curso activo: $cursoActivoTexto'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -255,6 +280,22 @@ class _InicioConMenuInferiorScreenState
                         ),
                         const SizedBox(height: 4),
                         Text('Enlace: ${inicio.claseHoy!.enlace}'),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FilledButton(
+                            onPressed: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Acceso a clase disponible próximamente.',
+                                  ),
+                                ),
+                              );
+                            },
+                            child: const Text('Entrar'),
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -268,14 +309,14 @@ class _InicioConMenuInferiorScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Entregas (${inicio.entregas.length})',
+                        'Entregas próximos 7 días (${entregasProximas.length})',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
-                      if (inicio.entregas.isEmpty)
-                        const Text('No hay entregas pendientes.')
+                      if (entregasProximas.isEmpty)
+                        const Text('No hay entregas en los próximos 7 días.')
                       else
-                        ...inicio.entregas.map(
+                        ...entregasProximas.map(
                           (e) => ListTile(
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.assignment_outlined),
@@ -295,12 +336,12 @@ class _InicioConMenuInferiorScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Cuestionarios (${inicio.cuestionarios.length})',
+                        'Cuestionarios abiertos (${inicio.cuestionarios.length})',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
                       if (inicio.cuestionarios.isEmpty)
-                        const Text('No hay cuestionarios activos.')
+                        const Text('No hay cuestionarios abiertos.')
                       else
                         ...inicio.cuestionarios.map(
                           (q) => ListTile(
@@ -325,6 +366,7 @@ class _InicioConMenuInferiorScreenState
                     radius: 14,
                     child: Text('${inicio.avisosSinLeer}'),
                   ),
+                  onTap: () => setState(() => _indiceActual = 3),
                 ),
               ),
             ],
