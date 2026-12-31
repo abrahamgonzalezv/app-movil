@@ -7,9 +7,7 @@ import '../../auth/data/auth_repositorio_simulado.dart';
 import '../../auth/data/sesion_servicio.dart';
 import '../../auth/domain/curso.dart';
 import '../../auth/presentation/cambiar_contrasena_screen.dart';
-import '../../materias/application/materias_provider.dart';
-import '../../materias/domain/modelos_materias.dart';
-import '../../materias/presentation/detalle_materia_screen.dart';
+import '../../cursos/presentation/cursos_screen.dart';
 import '../application/inicio_provider.dart';
 import '../domain/modelos_inicio.dart';
 
@@ -381,94 +379,17 @@ class _InicioConMenuInferiorScreenState
     SesionEstado estado,
     String perfil,
   ) {
-    final cursoId = _resolverCursoId(estado);
-    if (cursoId == null) {
-      return Center(
+    if (_esPerfilProfesor(perfil)) {
+      return const Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            _esPerfilProfesor(perfil)
-                ? 'No tienes un grupo o curso asignado.'
-                : 'No tienes un curso activo asignado.',
-          ),
+          padding: EdgeInsets.all(24),
+          child: Text('No tienes un grupo o curso asignado.'),
         ),
       );
     }
 
-    final token = (estado.usuario != null) ? 'token_simulado_ok' : '';
-    final consulta = ConsultaCurso(cursoId: cursoId, token: token);
-    final asyncMaterias = ref.watch(materiasProvider(consulta));
-
-    return asyncMaterias.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) {
-        _manejar401SiAplica(error);
-        final mensaje = error is ErrorApi
-            ? error.mensaje
-            : 'No se pudieron cargar las materias.';
-
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, size: 42),
-                const SizedBox(height: 12),
-                Text(mensaje, textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => ref.invalidate(materiasProvider(consulta)),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-      data: (List<Materia> materias) {
-        if (materias.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No hay materias registradas en este curso.'),
-            ),
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(materiasProvider(consulta));
-            await ref.read(materiasProvider(consulta).future);
-          },
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: materias.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, i) {
-              final materia = materias[i];
-              return Card(
-                child: ListTile(
-                  leading: const Icon(Icons.book_outlined),
-                  title: Text(materia.nombre),
-                  subtitle: Text('ID: ${materia.id}'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DetalleMateriaScreen(materia: materia),
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
+    final cursoActivoTexto = _textoCurso(estado, perfil);
+    return CursosScreen(cursoActivo: cursoActivoTexto);
   }
 
   Widget _construirPestana(
